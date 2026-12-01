@@ -404,6 +404,8 @@ namespace Proc {
 		size_t tree_index{};
 		bool collapsed{};
 		bool filtered{};
+		bool grouped{};          // hidden by browser grouping rather than by the user filter
+		size_t grouped_count{};  // other processes aggregated into this one, 0 if none
 	};
 
 	//* Container for process info box
@@ -459,6 +461,12 @@ namespace Proc {
 
 	//* Auto-collapse processes with many direct children when entering tree mode
 	void _auto_collapse_oversized(std::vector<proc_info>& current_procs, const bool tree_mode_change);
+
+	//* In non-tree view, collapse browser processes into a single aggregated row with
+	//* summed cpu/memory/threads, hiding all but the group's topmost process.
+	//* Always undoes grouping made on an earlier call first, so it is safe to call every cycle.
+	//* Returns the number of processes hidden by the grouping.
+	auto group_browser_procs(std::vector<proc_info>& current_procs, bool no_update, bool tree_mode) -> int;
 }
 
 /// Detect container engine.

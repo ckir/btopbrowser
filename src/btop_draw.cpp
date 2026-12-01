@@ -2111,9 +2111,16 @@ namespace Proc {
 
 			//? Normal view line
 			if (not proc_tree) {
+				//? Mark rows that are a browser group by showing how many processes are aggregated into them
+				string disp_name = p.name;
+				if (p.grouped_count > 0) {
+					const string suffix = fmt::format(" (+{})", p.grouped_count);
+					if (prog_size > 0 and disp_name.size() + suffix.size() <= (size_t)prog_size)
+						disp_name += suffix;
+				}
 				out += Mv::to(y+2+lc, x+1)
 					+ g_color + rjust(to_string(p.pid), 8) + ' '
-					+ c_color + ljust(p.name, prog_size, true) + ' ' + end
+					+ c_color + ljust(disp_name, prog_size, true) + ' ' + end
 					+ (cmd_size > 0 ? g_color + ljust(san_cmd, cmd_size, true, p_wide_cmd[p.pid]) + Mv::to(y+2+lc, x+11+prog_size+cmd_size) + ' ' : "");
 			}
 			//? Tree view line

@@ -1429,6 +1429,15 @@ proc_aggregate = false
 #* entering tree mode. 0 to disable. Useful for collapsing multi-process apps like browsers.
 proc_tree_auto_collapse = 0
 
+#* In non-tree view, collapse browser processes into a single aggregated row showing total
+#* cpu, memory and thread usage. True or False.
+proc_browser_group = true
+
+#* Space or comma separated, case insensitive fragments of process and command names that
+#* identify browsers to group. Processes whose parent matches the same fragment are kept
+#* in the same group, so every browser instance gets its own row.
+proc_browser_group_names = "chrome chromium brave vivaldi opera msedge microsoft-edge firefox librewolf waterfox falkon qutebrowser epiphany midori"
+
 #* Should cpu and memory usage display be preserved for dead processes when paused.
 keep_dead_proc_usage = false
 

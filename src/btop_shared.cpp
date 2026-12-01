@@ -22,6 +22,7 @@ tab-size = 4
 #include <ranges>
 #include <regex>
 #include <string>
+#include <unordered_map>
 #include <unordered_set>
 
 #include "btop_config.hpp"
@@ -307,6 +308,108 @@ bool set_priority(pid_t pid, int priority) {
 				p.collapsed = true;
 			}
 		}
+	}
+
+	//? Return the index of the first browser name fragment matching <proc>, or -1 if it isn't a
+	//? browser. Matches the process name and the basename of the command, since browsers rename
+	//? their child processes (Firefox content processes report name "Web Content" with a
+	//? "/usr/lib/firefox/firefox --contentproc ..." command line).
+	static int _browser_family(const proc_info& proc, const vector<string>& fragments) {
+		string cmd_base = proc.cmd;
+		if (const size_t space = cmd_base.find(' '); space != string::npos)
+			cmd_base.resize(space);
+		if (const size_t slash = cmd_base.find_last_of('/'); slash != string::npos)
+			cmd_base.erase(0, slash + 1);
+		for (size_t i = 0; i < fragments.size(); ++i)
+			if (s_contains_ic(proc.name, fragments[i]) or s_contains_ic(cmd_base, fragments[i]))
+				return (int)i;
+		return -1;
+	}
+
+	auto group_browser_procs(vector<proc_info>& current_procs, bool no_update, bool tree_mode) -> int {
+		//? Undo grouping made by an earlier call so the result never depends on call history,
+		//? and so turning the option off or switching to tree view restores the plain list.
+		//? Only flips made here are recorded in "grouped", so the user filter's "filtered" state
+		//? and "filter_found" are left alone.
+		for (auto& p : current_procs) {
+			if (p.grouped) {
+				p.filtered = false;
+				p.grouped = false;
+			}
+			p.grouped_count = 0;
+		}
+
+		if (tree_mode or not Config::getB("proc_browser_group")) return 0;
+
+		string names = Config::getS("proc_browser_group_names");
+		rng::replace(names, ',', ' ');
+		const vector<string> fragments = Tools::ssplit(names);
+		if (fragments.empty()) return 0;
+
+		const size_t count = current_procs.size();
+		std::unordered_map<size_t, size_t> pid_index;
+		pid_index.reserve(count);
+		for (size_t i = 0; i < count; ++i)
+			pid_index.emplace(current_procs[i].pid, i);
+
+		vector<int> family(count, -1);
+		for (size_t i = 0; i < count; ++i)
+			family[i] = _browser_family(current_procs[i], fragments);
+
+		//? The group leader is the topmost ancestor belonging to the same browser family, so a
+		//? browser launched from another browser gets its own row instead of joining that one
+		vector<size_t> leader(count, 0);
+		for (size_t i = 0; i < count; ++i) {
+			if (family[i] < 0) continue;
+			size_t top = i;
+			for (int steps = 0; steps < 64; ++steps) {
+				const auto parent = pid_index.find(current_procs[top].ppid);
+				if (parent == pid_index.end() or family[parent->second] != family[i]) break;
+				top = parent->second;
+			}
+			leader[i] = top;
+		}
+
+		std::unordered_map<size_t, vector<size_t>> groups;
+		for (size_t i = 0; i < count; ++i)
+			if (family[i] >= 0) groups[leader[i]].push_back(i);
+
+		int hidden = 0;
+		for (auto& [top_index, members] : groups) {
+			if (members.size() < 2) continue;
+			auto& top = current_procs[top_index];
+			top.grouped_count = members.size() - 1;
+
+			//? Only sum when the collection has refreshed every process's own values since the
+			//? last call, otherwise the leader already holds the aggregate and would double up
+			if (not no_update) {
+				double cpu_p = 0.0, cpu_c = 0.0;
+				uint64_t mem = 0;
+				size_t threads = 0;
+				for (const size_t m : members) {
+					const auto& member = current_procs[m];
+					if (member.state == 'X') continue;
+					cpu_p += member.cpu_p;
+					cpu_c += member.cpu_c;
+					mem += member.mem;
+					threads += member.threads;
+				}
+				top.cpu_p = cpu_p;
+				top.cpu_c = cpu_c;
+				top.mem = mem;
+				top.threads = threads;
+			}
+
+			for (const size_t m : members) {
+				if (m == top_index) continue;
+				auto& member = current_procs[m];
+				if (member.filtered) continue; //? Already hidden by the user filter and counted there
+				member.filtered = true;
+				member.grouped = true;
+				++hidden;
+			}
+		}
+		return hidden;
 	}
 }
 

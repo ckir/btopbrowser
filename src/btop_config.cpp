@@ -152,6 +152,13 @@ namespace Config {
 		{"proc_tree_auto_collapse", "#* In tree-view, auto-collapse processes with this many or more direct children when\n"
 									"#* entering tree mode. 0 to disable. Useful for collapsing multi-process apps like browsers."},
 
+		{"proc_browser_group",	"#* In non-tree view, collapse browser processes into a single aggregated row showing total\n"
+								"#* cpu, memory and thread usage. True or False."},
+
+		{"proc_browser_group_names", "#* Space or comma separated, case insensitive fragments of process and command names that\n"
+									"#* identify browsers to group. Processes whose parent matches the same fragment are kept\n"
+									"#* in the same group, so every browser instance gets its own row."},
+
 		{"keep_dead_proc_usage", "#* Should cpu and memory usage display be preserved for dead processes when paused."},
 
 		{"cpu_graph_upper", 	"#* Sets the CPU stat shown in upper half of the CPU graph, \"total\" is always available.\n"
@@ -285,6 +292,7 @@ namespace Config {
 		{"graph_symbol_net", "default"},
 		{"graph_symbol_proc", "default"},
 		{"proc_sorting", "cpu lazy"},
+		{"proc_browser_group_names", "chrome chromium brave vivaldi opera msedge microsoft-edge firefox librewolf waterfox falkon qutebrowser epiphany midori"},
 		{"cpu_graph_upper", "Auto"},
 		{"cpu_graph_lower", "Auto"},
 		{"cpu_sensor", "Auto"},
@@ -367,6 +375,7 @@ namespace Config {
 		{"show_detailed", false},
 		{"proc_filtering", false},
 		{"proc_aggregate", false},
+		{"proc_browser_group", true},
 		{"pause_proc_list", false},
 		{"keep_dead_proc_usage", false},
 		{"proc_banner_shown", false},

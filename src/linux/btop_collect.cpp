@@ -3227,6 +3227,9 @@ namespace Proc {
 		auto per_core = Config::getB("proc_per_core");
 		auto should_filter_kernel = Config::getB("proc_filter_kernel");
 		auto tree = Config::getB("proc_tree");
+		//? Collection refreshes every process's own values unless no_update skips it while the
+		//? process list is non-empty; grouping must not sum values that are about to be rewritten
+		const bool stale_values = no_update and not current_procs.empty();
 		auto show_detailed = Config::getB("show_detailed");
 		const auto pause_proc_list = Config::getB("pause_proc_list");
 		const size_t detailed_pid = Config::getI("detailed_pid");
@@ -3544,6 +3547,9 @@ namespace Proc {
 			}
 		}
 
+		//* Collapse browser processes into single aggregated rows in non-tree view
+		const int browser_grouped = group_browser_procs(current_procs, stale_values, tree);
+
 		//* Sort processes
 		if ((sorted_change or tree_mode_change) or (not no_update and not pause_proc_list)) {
 			proc_sorter(current_procs, sorting, reverse, tree);
@@ -3635,7 +3641,7 @@ namespace Proc {
 			}
 		}
 
-		numpids = (int)current_procs.size() - filter_found;
+		numpids = (int)current_procs.size() - filter_found - browser_grouped;
 
 		return current_procs;
 	}
